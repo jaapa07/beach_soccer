@@ -79,9 +79,12 @@ async function open(opts = {}) {
   page.on('console', (m) => { if (m.type() === 'error') errors.push('console: ' + m.text()); });
   // o PC agora começa no gráfico alto; o Chromium headless (SwiftShader) roda os testes no médio
   await page.addInitScript(() => { try { if (!localStorage.getItem('aq.settings')) localStorage.setItem('aq.settings', JSON.stringify({ quality: 1 })); } catch {} });
+  // idioma: os testes rodam em português (sem a tela de escolha), a não ser que peçam inglês
+  if (opts.lang !== 'none') await page.addInitScript((l) => { try { if (!localStorage.getItem('aq.lang') || l !== 'pt') localStorage.setItem('aq.lang', l); } catch {} }, opts.lang || 'pt');
   await page.addInitScript(monitorSource);
   await page.goto('http://game.local/' + (opts.page || (opts.iphone ? 'celular.html' : 'index.html')) + (opts.query || ''));
-  await page.waitForFunction(() => window.__game?.flow.scene === 'title', null, { timeout: 180000 });
+  if (opts.lang === 'none') await page.waitForSelector('#langpick', { timeout: 180000 }); // primeira abertura: tela de idioma
+  else await page.waitForFunction(() => window.__game?.flow.scene === 'title', null, { timeout: 180000 });
   const api = {
     page, errors, browser: b,
     ev: (fn, arg) => page.evaluate(fn, arg),

@@ -1,6 +1,8 @@
+import { posL } from '../core/I18nData';
 import * as THREE from 'three';
 import { A } from '../core/Assets';
 import { t } from '../core/Strings';
+import { tr, ord } from '../core/Lang';
 import type { Team } from '../match/Team';
 import type { Player } from '../match/Player';
 
@@ -70,7 +72,7 @@ export class Hud {
 
   setScore(a: number, b: number) { this.goals[0].textContent = String(a).padStart(2, '0'); this.goals[1].textContent = String(b).padStart(2, '0'); }
   setClock(period: number, sec: number, extra = false) {
-    this.per.textContent = extra ? 'PRORR.' : `${period}${t('period')}`;
+    this.per.textContent = extra ? tr('PRORR.', 'EXTRA') : `${ord(period)}${t('period')}`;
     const m = Math.floor(sec / 60), s = Math.floor(sec % 60);
     this.time.textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   }
@@ -124,7 +126,8 @@ export class Hud {
     m.classList.add('ptgt');
     m.style.left = `${s.x}px`; m.style.top = `${s.y}px`;
     const lb = m.lastChild as HTMLElement;
-    if (lb.textContent !== 'PASSE') lb.textContent = 'PASSE';
+    const pl = tr('PASSE', 'PASS');
+    if (lb.textContent !== pl) lb.textContent = pl;
   }
 
   powerBar(p: Player | null, f: number, cam: THREE.Camera) {
@@ -165,7 +168,7 @@ export class Hud {
   lower(p: Player | null, sub = '') {
     if (!p) { this.lowerEl.style.display = 'none'; return; }
     this.lowerEl.style.display = 'flex';
-    this.lowerEl.innerHTML = `<img src="${A(`ui/emblems/${p.team.id}.png`)}"><div><div class="n">${p.data.number} · ${p.data.name}</div><div class="s">${sub || p.data.pos + ' · ' + p.team.data.name}</div></div>`;
+    this.lowerEl.innerHTML = `<img src="${A(`ui/emblems/${p.team.id}.png`)}"><div><div class="n">${p.data.number} · ${p.data.name}</div><div class="s">${sub || posL(p.data.pos) + ' · ' + p.team.data.name}</div></div>`;
   }
   challenge(lines: { text: string; ok: boolean }[] | null) {
     this.chEl.style.display = lines ? 'block' : 'none';

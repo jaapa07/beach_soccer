@@ -7,10 +7,15 @@ import { platform } from '../core/Platform';
 import { input, type DeviceId } from '../core/Input';
 import { settings, cupStore, DEFAULT_KEYS, type CupState } from '../core/Save';
 import { t, tips } from '../core/Strings';
+import { tr, lang } from '../core/Lang';
+import { posL } from '../core/I18nData';
 import { Match, type MatchOpts, type MatchResult } from '../match/Match';
 import type { Team, Formation } from '../match/Team';
 import TEAMS from '../data/teams.json';
-import CREDITS from '../data/credits.json';
+import CREDITS_PT from '../data/credits.json';
+import CREDITS_EN from '../data/credits.en.json';
+import { lang as creditsLang } from '../core/Lang';
+const CREDITS = creditsLang.en ? CREDITS_EN : CREDITS_PT;
 import { progress, ACH, BALLS, type AchId } from '../core/Progress';
 import type { MiniKind, MiniResult } from '../match/MiniGames';
 import { careerStore, newCareer, myFixture, recordMyResult, advance, table, teamById, boostedTeam, upgrade, nextSeason, objectiveLabel, ATTRS, MAX_ATTR, type CareerState, type Attr } from '../core/Career';
@@ -171,7 +176,7 @@ export class Flow {
 
   // ------------------------------------------------------------------ boot
   async boot() {
-    const el = html(`<div class="screen boot"><img class="logo" src="${A('ui/logo.png')}"><div class="bar"><i></i></div><div class="pct title">0%</div></div>`);
+    const el = html(`<div class="screen boot"><img class="logo" src="${A(lang.en ? 'ui/logo_en.png' : 'ui/logo.png')}"><div class="bar"><i></i></div><div class="pct title">0%</div></div>`);
     this.mount(el);
     const bar = el.querySelector('.bar i') as HTMLElement, pct = el.querySelector('.pct') as HTMLElement;
     await assets.loadAll([...CORE_ITEMS, ...World.arenaItems('copacabana')], (f) => { bar.style.width = `${f * 100}%`; pct.textContent = `${Math.round(f * 100)}%`; });
@@ -184,8 +189,8 @@ export class Flow {
   title() {
     this.scene = 'title';
     this.clearShow();
-    this.mount(html(`<div class="screen title-screen"><img class="logo" src="${A('ui/logo.png')}"><div class="press">${input.touch ? 'TOQUE PARA COMEÇAR' : t('press_start')}</div><div class="plat">${platform.label}</div>
-      <div class="copy">Rei da Praia · jogo original · assets CC0 (Kenney, Poly Haven, ambientCG, OpenGameArt)</div></div>`));
+    this.mount(html(`<div class="screen title-screen"><img class="logo" src="${A(lang.en ? 'ui/logo_en.png' : 'ui/logo.png')}"><div class="press">${input.touch ? tr('TOQUE PARA COMEÇAR', 'TAP TO START') : t('press_start')}</div><div class="plat">${platform.label}</div>
+      <div class="copy">${tr('Rei da Praia · jogo original · assets CC0 (Kenney, Poly Haven, ambientCG, OpenGameArt)', 'King of the Beach · original game · CC0 assets (Kenney, Poly Haven, ambientCG, OpenGameArt)')}</div></div>`));
     this.nav = undefined;
     let ang = 0;
     this.tick = (dt) => {
@@ -206,26 +211,26 @@ export class Flow {
     this.world.setArena('copacabana');
     audio.playMusic('menu');
     const opts: [string, string, () => void][] = [
-      [t('menu_friendly'), 'Partida rápida contra a CPU ou um amigo.', () => { this.setup.mode = 'friendly';
+      [t('menu_friendly'), tr('Partida rápida contra a CPU ou um amigo.', 'Quick match against the CPU or a friend.'), () => { this.setup.mode = 'friendly';
         if (this.skipCtrl()) { this.setup.homeDevices = ['kb']; this.setup.awayDevices = []; this.fade(() => this.teamSelect(false)); } else this.fade(() => this.controlSelect()); }],
-      [this.cup && !this.cup.done ? t('menu_continue_cup') : t('menu_cup'), '8 seleções, mata-mata até a grande final.', () => this.fade(() => (this.cup && !this.cup.done ? this.cupScreen() : this.cupNew()))],
-      [this.career ? 'Modo Carreira (continuar)' : 'Modo Carreira', 'Temporadas com liga, playoffs, evolução do elenco e convites de outras seleções.', () => this.fade(() => (this.career ? this.careerHub() : this.teamSelect(false, false, true)))],
-      [t('menu_training'), 'Bicicletas, chapéus e voleios sem pressão.', () => { this.setup.mode = 'training'; this.fade(() => this.teamSelect(true)); }],
-      ['Desafios da Praia', 'Pênaltis de Ouro, Embaixadinhas e Tiro ao Alvo. Bata seus recordes!', () => this.fade(() => this.challenges())],
-      [`Conquistas (${progress.count()}/${Object.keys(ACH).length})`, 'Conquistas, estatísticas de carreira e bolas desbloqueáveis.', () => this.fade(() => this.achievements())],
-      [t('menu_options'), 'Volume, duração, dificuldade, gráficos e controles.', () => this.fade(() => this.options())],
-      [t('menu_credits'), 'Quem fez a areia esquentar.', () => this.fade(() => this.credits())],
+      [this.cup && !this.cup.done ? t('menu_continue_cup') : t('menu_cup'), tr('8 seleções, mata-mata até a grande final.', '8 national teams, knockout all the way to the final.'), () => this.fade(() => (this.cup && !this.cup.done ? this.cupScreen() : this.cupNew()))],
+      [this.career ? tr('Modo Carreira (continuar)', 'Career Mode (continue)') : tr('Modo Carreira', 'Career Mode'), tr('Temporadas com liga, playoffs, evolução do elenco e convites de outras seleções.', 'Seasons with a league, playoffs, squad upgrades and offers from other national teams.'), () => this.fade(() => (this.career ? this.careerHub() : this.teamSelect(false, false, true)))],
+      [t('menu_training'), tr('Bicicletas, chapéus e voleios sem pressão.', 'Bicycle kicks, sombreros and volleys, no pressure.'), () => { this.setup.mode = 'training'; this.fade(() => this.teamSelect(true)); }],
+      [tr('Desafios da Praia', 'Beach Challenges'), tr('Pênaltis de Ouro, Embaixadinhas e Tiro ao Alvo. Bata seus recordes!', 'Golden Penalties, Keepy-uppies and Target Practice. Beat your records!'), () => this.fade(() => this.challenges())],
+      [tr(`Conquistas (${progress.count()}/${Object.keys(ACH).length})`, `Achievements (${progress.count()}/${Object.keys(ACH).length})`), tr('Conquistas, estatísticas de carreira e bolas desbloqueáveis.', 'Achievements, career stats and unlockable balls.'), () => this.fade(() => this.achievements())],
+      [t('menu_options'), tr('Volume, duração, dificuldade, gráficos e controles.', 'Volume, duration, difficulty, graphics and controls.'), () => this.fade(() => this.options())],
+      [t('menu_credits'), tr('Quem fez a areia esquentar.', 'Who turned up the heat on the sand.'), () => this.fade(() => this.credits())],
     ];
     const ICONS = ['play', 'cup', 'career', 'train', 'target', 'medal', 'gear', 'info'];
-    const SUBS = ['Jogar agora', this.cup && !this.cup.done ? 'Continuar' : '8 seleções', this.career ? `Temporada ${this.career.season.n}` : 'Nova carreira', 'Sem pressão', 'Bata recordes', 'Prêmios e bolas', 'Ajustes', 'Equipe'];
+    const SUBS = [tr('Jogar agora', 'Play now'), this.cup && !this.cup.done ? tr('Continuar', 'Continue') : tr('8 seleções', '8 teams'), this.career ? tr(`Temporada ${this.career.season.n}`, `Season ${this.career.season.n}`) : tr('Nova carreira', 'New career'), tr('Sem pressão', 'No pressure'), tr('Bata recordes', 'Beat records'), tr('Prêmios e bolas', 'Awards and balls'), tr('Ajustes', 'Settings'), tr('Equipe', 'Team')];
     const chips = [
-      `<span>🏆 ${progress.count()}/${Object.keys(ACH).length} conquistas</span>`,
-      this.career ? `<span>${this.flagImg(this.career.team)} Carreira · T${this.career.season.n}</span>` : '',
-      this.cup && !this.cup.done ? `<span>${this.flagImg(this.cup.team)} Copa em andamento</span>` : '',
-      `<span>⚽ Pênaltis ${progress.data.records.pk}/5 · Embaixadinhas ${progress.data.records.juggle}</span>`,
+      `<span>🏆 ${progress.count()}/${Object.keys(ACH).length} ${tr('conquistas', 'achievements')}</span>`,
+      this.career ? `<span>${this.flagImg(this.career.team)} ${tr(`Carreira · T${this.career.season.n}`, `Career · S${this.career.season.n}`)}</span>` : '',
+      this.cup && !this.cup.done ? `<span>${this.flagImg(this.cup.team)} ${tr('Copa em andamento', 'Cup in progress')}</span>` : '',
+      `<span>⚽ ${tr(`Pênaltis ${progress.data.records.pk}/5 · Embaixadinhas ${progress.data.records.juggle}`, `Penalties ${progress.data.records.pk}/5 · Keepy-uppies ${progress.data.records.juggle}`)}</span>`,
       `<span class="plat">${platform.label}</span>`,
     ].filter(Boolean).join('');
-    const el = html(`<div class="screen menu mainmenu"><div class="mm-top"><img class="logo" src="${A('ui/logo.png')}"><div class="mm-chips">${chips}</div></div>
+    const el = html(`<div class="screen menu mainmenu"><div class="mm-top"><img class="logo" src="${A(lang.en ? 'ui/logo_en.png' : 'ui/logo.png')}"><div class="mm-chips">${chips}</div></div>
       <div class="mm-grid">${opts.map(([n], i) => `<button class="btn mtile ${i === 0 ? 'hero' : ''} ${i === 7 ? 'mini' : ''}"><i class="ic">${menuIcon(ICONS[i])}</i><b>${n}</b><small>${SUBS[i]}</small></button>`).join('')}</div>
       <div class="desc"></div></div>`);
     this.mount(el);
@@ -270,7 +275,7 @@ export class Flow {
       el.querySelectorAll('.slot').forEach((s) => (s.innerHTML = ''));
       devs.forEach((d, i) => {
         const slot = el.querySelector(`.slot[data-s="${pos.get(d)}"]`)!;
-        slot.insertAdjacentHTML('beforeend', `<div class="dev"><img src="${A(d === 'kb' ? 'ui/input/keyboard.png' : 'ui/input/controller.png')}"><b>${d === 'kb' ? 'TECLADO' : 'CONTROLE ' + (i)}</b></div>`);
+        slot.insertAdjacentHTML('beforeend', `<div class="dev"><img src="${A(d === 'kb' ? 'ui/input/keyboard.png' : 'ui/input/controller.png')}"><b>${d === 'kb' ? tr('TECLADO', 'KEYBOARD') : tr('CONTROLE ', 'CONTROLLER ') + (i)}</b></div>`);
       });
     };
     render();
@@ -311,12 +316,12 @@ export class Flow {
       <div class="row"><span class="arrow" data-d="-1">◀</span><img class="em"><span class="arrow" data-d="1">▶</span></div>
       <div class="name"></div><div class="nick"></div><img class="flag"><div class="stats"></div><div class="kit"><div class="sw" data-k="home"></div><div class="sw" data-k="away"></div></div></div>`;
     const sizePick = !training && !careerMode; // amistoso e copa escolhem 3x3 / 4x4 / 5x5
-    const el = html(`<div class="screen teamsel"><h1 class="title">${training ? t('training_title') : careerMode ? 'Carreira: escolha sua seleção' : t('team_select')}</h1>${card('l')}${training || cupMode ? '' : card('r')}
-      ${sizePick ? `<div class="size-pick"><span>Formato</span>${[3, 4, 5].map((n) => `<div class="a" data-s="${n}">${n}x${n}</div>`).join('')}</div>` : ''}
+    const el = html(`<div class="screen teamsel"><h1 class="title">${training ? t('training_title') : careerMode ? tr('Carreira: escolha sua seleção', 'Career: choose your team') : t('team_select')}</h1>${card('l')}${training || cupMode ? '' : card('r')}
+      ${sizePick ? `<div class="size-pick"><span>${tr('Formato', 'Format')}</span>${[3, 4, 5].map((n) => `<div class="a" data-s="${n}">${n}x${n}</div>`).join('')}</div>` : ''}
       <div class="arena-pick">${arenaDefs.map((a) => `<div class="a" data-a="${a.id}">${a.name}</div>`).join('')}</div>
-      <div class="hint"><img src="${A('ui/input/key_arrows.png')}">times/uniformes · <img src="${A('ui/input/key_enter.png')}">${t('start_match')} · <img src="${A('ui/input/key_escape.png')}">${t('back')}</div></div>`);
+      <div class="hint"><img src="${A('ui/input/key_arrows.png')}">${tr('times/uniformes', 'teams/kits')} · <img src="${A('ui/input/key_enter.png')}">${t('start_match')} · <img src="${A('ui/input/key_escape.png')}">${t('back')}</div></div>`);
     this.mount(el);
-    this.touchBar(el, [[t('back'), 'Escape'], [careerMode ? 'ESCOLHER' : training ? 'TREINAR' : 'COMEÇAR', 'Enter', 'go']]);
+    this.touchBar(el, [[t('back'), 'Escape'], [careerMode ? tr('ESCOLHER', 'CHOOSE') : training ? tr('TREINAR', 'TRAIN') : tr('COMEÇAR', 'START'), 'Enter', 'go']]);
     el.querySelectorAll('.tcard').forEach((c, i) => c.addEventListener('pointerdown', () => { focus = i; refresh(); }));
     this.nav = undefined;
     const cards = [...el.querySelectorAll('.tcard')] as HTMLElement[];
@@ -460,10 +465,11 @@ export class Flow {
       m.mini.onEnd = (r) => this.miniResult(r);
       m.start(false);
     } else if (s.mode === 'training') {
+      const coachHint = input.touch ? tr('CRUZAR sem bola: treinador cruza · ❚❚ menu', 'CROSS without ball: coach crosses · ❚❚ menu') : tr('[L] sem bola: treinador cruza · [ESC] menu', '[L] without ball: coach crosses · [ESC] menu');
       const upd = (tr: typeof m.training) => {
         const lines = [{ text: `${t('ch_bicycle')} (${Math.min(5, tr.bicycle)}/5)`, ok: tr.bicycle >= 5 }, { text: `${t('ch_sombrero')} (${Math.min(3, tr.sombrero)}/3)`, ok: tr.sombrero >= 3 },
           { text: `${t('ch_volley')} (${Math.min(5, tr.volley)}/5)`, ok: tr.volley >= 5 }];
-        m.hud.challenge([...lines, { text: input.touch ? 'CRUZAR sem bola: treinador cruza · ❚❚ menu' : '[L] sem bola: treinador cruza · [ESC] menu', ok: false }]);
+        m.hud.challenge([...lines, { text: coachHint, ok: false }]);
         if (lines.every((l) => l.ok) && !tr.done) { tr.done = true; m.hud.big(t('ch_done'), true); m.fx.confettiBurst(new THREE.Vector3(0, 0, 0), 300, 20); audio.playMusic('victory'); }
       };
       m.onEvent = (e, p, x) => { if (e === 'training') { upd(x); if (x.done) progress.add('aluno'); } this.achEvent(m, e, p, x); };
@@ -484,8 +490,8 @@ export class Flow {
     audio.play('ui_pop');
     const training = m.opts.mode === 'training' || m.opts.mode === 'mini';
     const opts: [string, () => void][] = training
-      ? [[t('resume'), () => this.unpause()], ['Configurações', () => this.options(true)], [t('quit'), () => { this.unpause(); this.fade(() => this.mainMenu()); }]]
-      : [[t('resume'), () => this.unpause()], [t('tactics'), () => this.tactics()], [t('subs'), () => this.subs()], ['Configurações', () => this.options(true)], [t('restart'), () => { this.unpause(); this.fade(() => { this.endMatch(); this.startMatch(); }); }],
+      ? [[t('resume'), () => this.unpause()], [tr('Configurações', 'Settings'), () => this.options(true)], [t('quit'), () => { this.unpause(); this.fade(() => this.mainMenu()); }]]
+      : [[t('resume'), () => this.unpause()], [t('tactics'), () => this.tactics()], [t('subs'), () => this.subs()], [tr('Configurações', 'Settings'), () => this.options(true)], [t('restart'), () => { this.unpause(); this.fade(() => { this.endMatch(); this.startMatch(); }); }],
         [t('quit'), () => { this.unpause(); this.fade(() => this.mainMenu()); }]];
     const el = html(`<div class="screen overlay"><div class="box panel"><h1 class="title">${t('pause')}</h1>${opts.map(([n]) => `<button class="btn"><span>${n}</span></button>`).join('')}</div></div>`);
     this.mount(el);
@@ -504,7 +510,7 @@ export class Flow {
   tactics() {
     const tm = this.humanTeam() ?? this.match!.teams[0];
     const fs: Formation[] = ['1-2-1', '2-2', '1-1-2'];
-    const desc: Record<Formation, string> = { '1-2-1': 'Losango: equilíbrio total', '2-2': 'Quadrado: defesa sólida', '1-1-2': 'Dois pivôs: pressão no ataque' };
+    const desc: Record<Formation, string> = { '1-2-1': tr('Losango: equilíbrio total', 'Diamond: total balance'), '2-2': tr('Quadrado: defesa sólida', 'Square: solid defense'), '1-1-2': tr('Dois pivôs: pressão no ataque', 'Two pivots: attacking pressure') };
     const el = html(`<div class="screen overlay"><div class="box panel"><h1 class="title">${t('formation')}</h1>${fs.map((f) => `<button class="btn"><span>${f} — ${desc[f]}</span></button>`).join('')}</div></div>`);
     this.mount(el);
     const btns = [...el.querySelectorAll('.btn')] as HTMLElement[];
@@ -518,8 +524,8 @@ export class Flow {
     let pickOn = -1;
     const render = () => {
       const el = html(`<div class="screen overlay subs"><div class="box panel"><h1 class="title">${t('subs')}</h1><div class="row">
-        <div class="list">${tm.players.map((p, i) => `<div class="it ${pickOn === i ? 'pick' : ''}" data-on="${i}"><span>${p.data.number} ${p.data.short}</span><span>${p.data.pos} · ${Math.round(p.stamina * 100)}%</span></div>`).join('')}</div>
-        <div class="list">${tm.bench.map((p, i) => `<div class="it" data-b="${i}"><span>${p.data.number} ${p.data.short}</span><span>${p.data.pos} · ${Math.round(p.stamina * 100)}%</span></div>`).join('')}</div></div>
+        <div class="list">${tm.players.map((p, i) => `<div class="it ${pickOn === i ? 'pick' : ''}" data-on="${i}"><span>${p.data.number} ${p.data.short}</span><span>${posL(p.data.pos)} · ${Math.round(p.stamina * 100)}%</span></div>`).join('')}</div>
+        <div class="list">${tm.bench.map((p, i) => `<div class="it" data-b="${i}"><span>${p.data.number} ${p.data.short}</span><span>${posL(p.data.pos)} · ${Math.round(p.stamina * 100)}%</span></div>`).join('')}</div></div>
         <button class="btn small"><span>${t('back')}</span></button></div></div>`);
       this.mount(el);
       const items = [...el.querySelectorAll('.it'), el.querySelector('.btn')!] as HTMLElement[];
@@ -556,14 +562,14 @@ export class Flow {
     const tot = h.possT + a.possT || 1;
     const row = (k: string, x: string | number, y: string | number) => `<tr><td>${x}</td><td class="k">${k}</td><td>${y}</td></tr>`;
     const inCup = this.setup.mode === 'cup';
-    const btns: [string, () => void][] = this.setup.mode === 'career' ? [['Continuar carreira', () => this.fade(() => this.careerAfter(r))]] : inCup ? [[t('next_match'), () => this.fade(() => this.cupAfter(r))]]
+    const btns: [string, () => void][] = this.setup.mode === 'career' ? [[tr('Continuar carreira', 'Continue career'), () => this.fade(() => this.careerAfter(r))]] : inCup ? [[t('next_match'), () => this.fade(() => this.cupAfter(r))]]
       : [[t('restart'), () => this.fade(() => { this.endMatch(); void this.loading(); })], [t('back_menu'), () => this.fade(() => this.mainMenu())]];
     const el = html(`<div class="screen results"><div class="col panel" style="padding:26px 30px;margin-left:4vw">
       <div class="verdict">${verdict}</div>
       <div class="sc"><img src="${A(`ui/emblems/${h.id}.png`)}">${h.score}<span style="opacity:.6">×</span>${a.score}<img src="${A(`ui/emblems/${a.id}.png`)}"></div>
       ${r.pens ? `<div class="mom">${t('penalties')}: <b>${h.penScore} × ${a.penScore}</b></div>` : ''}
       <table class="stats-table">${row(t('possession'), Math.round((h.possT / tot) * 100) + '%', Math.round((a.possT / tot) * 100) + '%')}${row(t('shots'), h.shots, a.shots)}${row(t('style_pts'), h.stylePts, a.stylePts)}${row(t('fouls'), h.fouls, a.fouls)}</table>
-      <div class="mom">${t('man_of_match')}: <b>${r.mom.data.name}</b> (${r.mom.team.data.name}) · ${r.mom.goals} gol(s) · ${r.mom.style} pts</div>
+      <div class="mom">${t('man_of_match')}: <b>${r.mom.data.name}</b> (${r.mom.team.data.name}) · ${tr(`${r.mom.goals} gol(s)`, `${r.mom.goals} goal(s)`)} · ${r.mom.style} pts</div>
       ${btns.map(([n]) => `<button class="btn"><span>${n}</span></button>`).join('')}</div><div></div></div>`);
     this.mount(el);
     const bs = [...el.querySelectorAll('.btn')] as HTMLElement[];
@@ -603,7 +609,7 @@ export class Flow {
     const cols = [0, 1, 2].map((r) => `<div class="round"><h3>${names[r]}</h3>${[...Array(4 >> r)].map((_, i) => match(c.rounds[r][i])).join('')}</div>`);
     const champ = `<div class="round"><h3>${t('champion')}</h3>${c.champion ? `<div class="m me"><div><span><img src="${A(`ui/flags/${c.champion}.png`)}"> ${T(c.champion).name}</span></div></div>` : '<div class="m"><div><span>?</span></div></div>'}</div>`;
     const eliminated = c.done && c.champion !== c.team;
-    const el = html(`<div class="screen cup"><h1 class="title">${t('menu_cup')}</h1><div class="bracket">${cols.join('')}${champ}<div class="trophy"><img src="${A('ui/logo.png')}" style="width:180px"></div></div>
+    const el = html(`<div class="screen cup"><h1 class="title">${t('menu_cup')}</h1><div class="bracket">${cols.join('')}${champ}<div class="trophy"><img src="${A(lang.en ? 'ui/logo_en.png' : 'ui/logo.png')}" style="width:180px"></div></div>
       ${c.done ? `<div class="verdict title" style="font-size:34px;color:#ffb81f">${eliminated ? t('eliminated') : t('champion')}</div>` : ''}
       <div style="display:flex;gap:16px">${c.done ? '' : `<button class="btn"><span>${t('play')}</span></button>`}<button class="btn"><span>${t('back_menu')}</span></button></div></div>`);
     this.mount(el);
@@ -761,7 +767,7 @@ export class Flow {
   private flagImg(id: string, h = 18) { return `<img src="${A(`ui/flags/${id}.png`)}" style="height:${h}px;border:1px solid #fff;border-radius:3px;vertical-align:middle">`; }
   private stageLabel(st: CareerState) {
     const s = st.season;
-    return s.phase === 'league' ? `Rodada ${Math.min(7, s.round + 1)}/7` : s.phase === 'semis' ? 'Semifinal' : s.phase === 'final' ? 'Final' : 'Temporada encerrada';
+    return s.phase === 'league' ? tr(`Rodada ${Math.min(7, s.round + 1)}/7`, `Round ${Math.min(7, s.round + 1)}/7`) : s.phase === 'semis' ? tr('Semifinal', 'Semifinal') : s.phase === 'final' ? tr('Final', 'Final') : tr('Temporada encerrada', 'Season over');
   }
   careerHub(msg?: string) {
     this.scene = 'career';
@@ -774,31 +780,31 @@ export class Flow {
     const f = myFixture(st);
     const opp = f ? (f.a === st.team ? f.b : f.a) : null;
     const rows = table(s);
-    const tbl = `<table class="ctable"><tr><th>#</th><th></th><th>J</th><th>V</th><th>VP</th><th>D</th><th>GP</th><th>GC</th><th>SG</th><th>Pts</th></tr>${rows.map((r, i) =>
+    const tbl = `<table class="ctable"><tr><th>#</th><th></th><th>${tr('J', 'P')}</th><th>${tr('V', 'W')}</th><th>${tr('VP', 'PW')}</th><th>${tr('D', 'L')}</th><th>${tr('GP', 'GF')}</th><th>${tr('GC', 'GA')}</th><th>${tr('SG', 'GD')}</th><th>Pts</th></tr>${rows.map((r, i) =>
       `<tr class="${r.id === st.team ? 'me' : ''} ${i < 4 ? 'top' : ''}"><td>${i + 1}</td><td style="text-align:left">${this.flagImg(r.id)} ${teamById(r.id).name}</td><td>${r.j}</td><td>${r.v}</td><td>${r.vp}</td><td>${r.d}</td><td>${r.gp}</td><td>${r.gc}</td><td>${r.gp - r.gc}</td><td><b>${r.pts}</b></td></tr>`).join('')}</table>`;
-    const fx = (x: any) => x ? `<div class="cfx">${this.flagImg(x.a)} ${x.a} <b>${x.played ? `${x.ga} × ${x.gb}${x.pa !== undefined ? ` (${x.pa}–${x.pb} pên.)` : x.extra ? ' (prorr.)' : ''}` : '×'}</b> ${x.b} ${this.flagImg(x.b)}</div>` : '';
-    const playoffs = s.phase !== 'league' ? `<h3 class="title">Playoffs</h3>${s.semis.map(fx).join('')}${s.final ? `<div class="title" style="font-size:14px;margin-top:6px">Final</div>${fx(s.final)}` : ''}${s.champion ? `<div class="title" style="color:#ffb81f;margin-top:6px">Campeão: ${teamById(s.champion).name}</div>` : ''}` : '';
-    const lastRound = s.phase === 'league' && s.round > 0 ? `<h3 class="title">Rodada ${s.round}</h3>${s.rounds[s.round - 1].map(fx).join('')}` : '';
+    const fx = (x: any) => x ? `<div class="cfx">${this.flagImg(x.a)} ${x.a} <b>${x.played ? `${x.ga} × ${x.gb}${x.pa !== undefined ? tr(` (${x.pa}–${x.pb} pên.)`, ` (${x.pa}–${x.pb} pens)`) : x.extra ? tr(' (prorr.)', ' (a.e.t.)') : ''}` : '×'}</b> ${x.b} ${this.flagImg(x.b)}</div>` : '';
+    const playoffs = s.phase !== 'league' ? `<h3 class="title">Playoffs</h3>${s.semis.map(fx).join('')}${s.final ? `<div class="title" style="font-size:14px;margin-top:6px">${tr('Final', 'Final')}</div>${fx(s.final)}` : ''}${s.champion ? `<div class="title" style="color:#ffb81f;margin-top:6px">${tr('Campeão', 'Champion')}: ${teamById(s.champion).name}</div>` : ''}` : '';
+    const lastRound = s.phase === 'league' && s.round > 0 ? `<h3 class="title">${tr(`Rodada ${s.round}`, `Round ${s.round}`)}</h3>${s.rounds[s.round - 1].map(fx).join('')}` : '';
     const topScorers = Object.entries(s.scorers).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, g]) => { const tm = teamById(id.replace(/\d+$/, '')); const p = tm?.players.find((x) => x.id === id); return p ? `${this.flagImg(tm.id, 14)} ${p.short} <b>${g}</b>` : ''; }).join(' · ');
     const done = s.phase === 'done';
     const last = st.history[st.history.length - 1];
     const actions: [string, () => void][] = [];
     if (done) {
-      actions.push([`Temporada ${s.n + 1} com ${me.name}`, () => { nextSeason(st); careerStore.save(st); this.fade(() => this.careerHub()); }]);
-      for (const o of st.offers) actions.push([`Aceitar convite: ${teamById(o).name}`, () => { nextSeason(st, o); careerStore.save(st); this.fade(() => this.careerHub(`Bem-vindo à seleção de ${teamById(o).name}!`)); }]);
-    } else if (f) actions.push([`Jogar: ${this.stageLabel(st)} × ${teamById(opp!).name}`, () => this.careerPlay()]);
-    else actions.push([`Simular ${this.stageLabel(st)}`, () => { advance(st); careerStore.save(st); this.fade(() => this.careerHub()); }]);
-    actions.push([`Elenco (${st.points} pts de evolução)`, () => this.fade(() => this.careerSquad())], ['Histórico e troféus', () => this.fade(() => this.careerHistory())],
-      ['Abandonar carreira', () => { if (confirm('Abandonar a carreira? O progresso será perdido.')) { careerStore.save(null); this.career = null; this.fade(() => this.mainMenu()); } }], [t('back_menu'), () => this.fade(() => this.mainMenu())]);
+      actions.push([tr(`Temporada ${s.n + 1} com ${me.name}`, `Season ${s.n + 1} with ${me.name}`), () => { nextSeason(st); careerStore.save(st); this.fade(() => this.careerHub()); }]);
+      for (const o of st.offers) actions.push([tr(`Aceitar convite: ${teamById(o).name}`, `Accept offer: ${teamById(o).name}`), () => { nextSeason(st, o); careerStore.save(st); this.fade(() => this.careerHub(tr(`Bem-vindo à seleção de ${teamById(o).name}!`, `Welcome to ${teamById(o).name}!`))); }]);
+    } else if (f) actions.push([tr(`Jogar: ${this.stageLabel(st)} × ${teamById(opp!).name}`, `Play: ${this.stageLabel(st)} × ${teamById(opp!).name}`), () => this.careerPlay()]);
+    else actions.push([tr(`Simular ${this.stageLabel(st)}`, `Simulate ${this.stageLabel(st)}`), () => { advance(st); careerStore.save(st); this.fade(() => this.careerHub()); }]);
+    actions.push([tr(`Elenco (${st.points} pts de evolução)`, `Squad (${st.points} upgrade pts)`), () => this.fade(() => this.careerSquad())], [tr('Histórico e troféus', 'History and trophies'), () => this.fade(() => this.careerHistory())],
+      [tr('Abandonar carreira', 'Abandon career'), () => { if (confirm(tr('Abandonar a carreira? O progresso será perdido.', 'Abandon your career? All progress will be lost.'))) { careerStore.save(null); this.career = null; this.fade(() => this.mainMenu()); } }], [t('back_menu'), () => this.fade(() => this.mainMenu())]);
     const el = html(`<div class="screen careerhub"><div class="cl panel">
-      <div class="chead"><img src="${A(`ui/emblems/${st.team}.png`)}"><div><div class="title" style="font-size:28px">${me.name}</div><div>Temporada ${s.n} · ${this.stageLabel(st)}</div></div></div>
-      <div class="cobj">Meta da diretoria: <b>${objectiveLabel(s.objective)}</b></div>
-      <div class="crep">Reputação <i><u style="width:${st.reputation}%"></u></i> ${st.reputation}</div>
-      ${done && last ? `<div class="csum">${last.champion ? '🏆 CAMPEÃO! ' : ''}${last.pos}º na liga · meta ${last.objective ? 'cumprida ✔' : 'não cumprida ✘'}${st.offers.length ? ' · convites recebidos!' : ''}</div>` : ''}
+      <div class="chead"><img src="${A(`ui/emblems/${st.team}.png`)}"><div><div class="title" style="font-size:28px">${me.name}</div><div>${tr(`Temporada ${s.n}`, `Season ${s.n}`)} · ${this.stageLabel(st)}</div></div></div>
+      <div class="cobj">${tr('Meta da diretoria', 'Board objective')}: <b>${objectiveLabel(s.objective)}</b></div>
+      <div class="crep">${tr('Reputação', 'Reputation')} <i><u style="width:${st.reputation}%"></u></i> ${st.reputation}</div>
+      ${done && last ? `<div class="csum">${last.champion ? tr('🏆 CAMPEÃO! ', '🏆 CHAMPION! ') : ''}${tr(`${last.pos}º na liga · meta`, `#${last.pos} in the league · objective`)} ${last.objective ? tr('cumprida ✔', 'met ✔') : tr('não cumprida ✘', 'not met ✘')}${st.offers.length ? tr(' · convites recebidos!', ' · offers received!') : ''}</div>` : ''}
       ${f ? `<div class="cnext">${this.flagImg(st.team, 30)} <b>${st.team}</b> × <b>${opp}</b> ${this.flagImg(opp!, 30)}<div style="font-size:14px;opacity:.85">${teamById(opp!).nick}</div></div>` : ''}
       ${msg ? `<div class="cmsg">${msg}</div>` : ''}
       ${actions.map(([n]) => `<button class="btn small"><span>${n}</span></button>`).join('')}</div>
-      <div class="cr panel"><h3 class="title">Liga de Praia</h3>${tbl}${playoffs || lastRound}${topScorers ? `<div class="cscor">Artilheiros: ${topScorers}</div>` : ''}</div></div>`);
+      <div class="cr panel"><h3 class="title">${tr('Liga de Praia', 'Beach League')}</h3>${tbl}${playoffs || lastRound}${topScorers ? `<div class="cscor">${tr('Artilheiros', 'Top scorers')}: ${topScorers}</div>` : ''}</div></div>`);
     this.mount(el);
     const bs = [...el.querySelectorAll('.btn')] as HTMLElement[];
     bs.forEach((b, i) => b.addEventListener('click', actions[i][1]));
@@ -820,7 +826,7 @@ export class Flow {
     const s = st.season;
     this.setup.arena = s.phase === 'final' ? 'lagoa' : arenaDefs[(s.round + s.n) % 3].id;
     this.tick = undefined;
-    this.fade(() => { void this.loading(`CARREIRA · ${this.stageLabel(st).toUpperCase()}`); });
+    this.fade(() => { void this.loading(`${tr('CARREIRA', 'CAREER')} · ${this.stageLabel(st).toUpperCase()}`); });
   }
   careerAfter(r: MatchResult) {
     const st = this.career!;
@@ -836,19 +842,19 @@ export class Flow {
     }
     careerStore.save(st);
     void before;
-    this.careerHub(`+${pts} pontos de evolução`);
+    this.careerHub(tr(`+${pts} pontos de evolução`, `+${pts} upgrade points`));
   }
   careerSquad() {
     this.scene = 'careersquad';
     const st = this.career!;
     const team = teamById(st.team);
     let row = 0, col = 0;
-    const labels: Record<Attr, string> = { chute: 'Chute', passe: 'Passe', tecnica: 'Técnica', velocidade: 'Veloc.', defesa: 'Defesa', folego: 'Fôlego' };
+    const labels: Record<Attr, string> = { chute: tr('Chute', 'Shot'), passe: tr('Passe', 'Pass'), tecnica: tr('Técnica', 'Technique'), velocidade: tr('Veloc.', 'Speed'), defesa: tr('Defesa', 'Defense'), folego: tr('Fôlego', 'Stamina') };
     const render = () => {
-      const el = html(`<div class="screen careersquad"><div class="box panel"><h1 class="title">Elenco · ${team.name} <small>${st.points} pts</small></h1>
-        <div style="opacity:.85;margin-bottom:8px">Gaste pontos de evolução (ganhos nas partidas) para melhorar os atributos. Máximo ${MAX_ATTR}. Setas + ENTER ou clique.</div>
-        <table class="squad"><tr><th>Jogador</th><th>Pos.</th>${ATTRS.map((a) => `<th>${labels[a]}</th>`).join('')}</tr>
-        ${team.players.map((p, i) => `<tr class="${i === row ? 'sel' : ''}"><td style="text-align:left">${p.number} ${p.name}</td><td>${p.pos}</td>${ATTRS.map((a, k) => {
+      const el = html(`<div class="screen careersquad"><div class="box panel"><h1 class="title">${tr('Elenco', 'Squad')} · ${team.name} <small>${st.points} pts</small></h1>
+        <div style="opacity:.85;margin-bottom:8px">${tr(`Gaste pontos de evolução (ganhos nas partidas) para melhorar os atributos. Máximo ${MAX_ATTR}. Setas + ENTER ou clique.`, `Spend upgrade points (earned in matches) to improve attributes. Max ${MAX_ATTR}. Arrows + ENTER or click.`)}</div>
+        <table class="squad"><tr><th>${tr('Jogador', 'Player')}</th><th>${tr('Pos.', 'Pos.')}</th>${ATTRS.map((a) => `<th>${labels[a]}</th>`).join('')}</tr>
+        ${team.players.map((p, i) => `<tr class="${i === row ? 'sel' : ''}"><td style="text-align:left">${p.number} ${p.name}</td><td>${posL(p.pos)}</td>${ATTRS.map((a, k) => {
           const b = st.bonus[p.id]?.[a] ?? 0, v = (p.stats as any)[a] + b;
           return `<td class="at ${i === row && k === col ? 'cur' : ''}" data-p="${i}" data-a="${k}">${v}${b ? `<sup>+${b}</sup>` : ''}${v < MAX_ATTR ? ' <span>＋</span>' : ''}</td>`;
         }).join('')}</tr>`).join('')}</table>
@@ -871,10 +877,10 @@ export class Flow {
   careerHistory() {
     this.scene = 'careerhistory';
     const st = this.career!;
-    const el = html(`<div class="screen careersquad"><div class="box panel"><h1 class="title">Histórico · ${st.coach}</h1>
-      <div class="title" style="font-size:22px;color:#ffb81f">🏆 Playoffs: ${st.titles.playoff} · Liga: ${st.titles.league} · Reputação ${st.reputation}</div>
-      <table class="squad"><tr><th>Temporada</th><th>Seleção</th><th>Liga</th><th>Título</th><th>Meta</th><th>Gols</th></tr>
-      ${st.history.map((h) => `<tr><td>${h.n}</td><td style="text-align:left">${this.flagImg(h.team)} ${teamById(h.team).name}</td><td>${h.pos}º${h.leagueChampion ? ' 🥇' : ''}</td><td>${h.champion ? 'CAMPEÃO' : '—'}</td><td>${h.objective ? '✔' : '✘'}</td><td>${h.goals}</td></tr>`).join('') || '<tr><td colspan="6">Nenhuma temporada concluída ainda.</td></tr>'}
+    const el = html(`<div class="screen careersquad"><div class="box panel"><h1 class="title">${tr('Histórico', 'History')} · ${st.coach}</h1>
+      <div class="title" style="font-size:22px;color:#ffb81f">🏆 ${tr(`Playoffs: ${st.titles.playoff} · Liga: ${st.titles.league} · Reputação ${st.reputation}`, `Playoffs: ${st.titles.playoff} · League: ${st.titles.league} · Reputation ${st.reputation}`)}</div>
+      <table class="squad"><tr><th>${tr('Temporada', 'Season')}</th><th>${tr('Seleção', 'Team')}</th><th>${tr('Liga', 'League')}</th><th>${tr('Título', 'Title')}</th><th>${tr('Meta', 'Objective')}</th><th>${tr('Gols', 'Goals')}</th></tr>
+      ${st.history.map((h) => `<tr><td>${h.n}</td><td style="text-align:left">${this.flagImg(h.team)} ${teamById(h.team).name}</td><td>${h.pos}º${h.leagueChampion ? ' 🥇' : ''}</td><td>${h.champion ? tr('CAMPEÃO', 'CHAMPION') : '—'}</td><td>${h.objective ? '✔' : '✘'}</td><td>${h.goals}</td></tr>`).join('') || `<tr><td colspan="6">${tr('Nenhuma temporada concluída ainda.', 'No seasons completed yet.')}</td></tr>`}
       </table><button class="btn small"><span>${t('back')}</span></button></div></div>`);
     this.mount(el);
     const b = el.querySelector('.btn') as HTMLElement;
@@ -890,11 +896,11 @@ export class Flow {
     audio.playMusic('select');
     const R = progress.data.records;
     const list: [MiniKind, string, string, string][] = [
-      ['pk', 'Pênaltis de Ouro', '5 cobranças contra um goleiro cada vez melhor.', `Recorde: ${R.pk}/5`],
-      ['juggle', 'Embaixadinhas', 'Mantenha a bola no ar o máximo que puder em 60 s.', `Recorde: ${R.juggle}`],
-      ['target', 'Tiro ao Alvo', '10 bolas, alvos nos cantos do gol e um alvo móvel.', `Recorde: ${R.target} pts`],
+      ['pk', tr('Pênaltis de Ouro', 'Golden Penalties'), tr('5 cobranças contra um goleiro cada vez melhor.', '5 kicks against an ever-better goalkeeper.'), tr(`Recorde: ${R.pk}/5`, `Record: ${R.pk}/5`)],
+      ['juggle', tr('Embaixadinhas', 'Keepy-uppies'), tr('Mantenha a bola no ar o máximo que puder em 60 s.', 'Keep the ball in the air as long as you can in 60 s.'), tr(`Recorde: ${R.juggle}`, `Record: ${R.juggle}`)],
+      ['target', tr('Tiro ao Alvo', 'Target Practice'), tr('10 bolas, alvos nos cantos do gol e um alvo móvel.', '10 balls, targets in the goal corners and a moving target.'), tr(`Recorde: ${R.target} pts`, `Record: ${R.target} pts`)],
     ];
-    const el = html(`<div class="screen menu"><div class="col"><h1 class="title" style="font-size:40px;margin:0 0 8px">Desafios da Praia</h1>
+    const el = html(`<div class="screen menu"><div class="col"><h1 class="title" style="font-size:40px;margin:0 0 8px">${tr('Desafios da Praia', 'Beach Challenges')}</h1>
       ${list.map(([, n, , r]) => `<button class="btn"><span>${n} <small style="opacity:.7;font-size:16px">· ${r}</small></span></button>`).join('')}
       <button class="btn"><span>${t('back')}</span></button><div class="desc"></div></div><div></div></div>`);
     this.mount(el);
@@ -920,17 +926,17 @@ export class Flow {
     this.setup.awayDevices = [];
     this.setup.arena = kind === 'pk' ? 'lagoa' : kind === 'juggle' ? 'dunas' : 'copacabana';
     this.tick = undefined;
-    const names = { pk: 'PÊNALTIS DE OURO', juggle: 'EMBAIXADINHAS', target: 'TIRO AO ALVO' };
+    const names = { pk: tr('PÊNALTIS DE OURO', 'GOLDEN PENALTIES'), juggle: tr('EMBAIXADINHAS', 'KEEPY-UPPIES'), target: tr('TIRO AO ALVO', 'TARGET PRACTICE') };
     this.fade(() => { void this.loading(names[kind]); });
   }
   miniResult(r: MiniResult) {
     const stars = [0, 1, 2].map((i) => `<img src="${A(i < r.stars ? 'ui/star.png' : 'ui/star_empty.png')}" style="width:64px">`).join('');
-    const btns: [string, () => void][] = [['Jogar de novo', () => this.fade(() => { this.endMatch(); this.startMini(r.kind); })],
-      ['Desafios da Praia', () => this.fade(() => this.challenges())], [t('back_menu'), () => this.fade(() => this.mainMenu())]];
+    const btns: [string, () => void][] = [[tr('Jogar de novo', 'Play again'), () => this.fade(() => { this.endMatch(); this.startMini(r.kind); })],
+      [tr('Desafios da Praia', 'Beach Challenges'), () => this.fade(() => this.challenges())], [t('back_menu'), () => this.fade(() => this.mainMenu())]];
     const el = html(`<div class="screen overlay"><div class="box panel" style="align-items:center;text-align:center">
-      <h1 class="title">${{ pk: 'Pênaltis de Ouro', juggle: 'Embaixadinhas', target: 'Tiro ao Alvo' }[r.kind]}</h1>
+      <h1 class="title">${{ pk: tr('Pênaltis de Ouro', 'Golden Penalties'), juggle: tr('Embaixadinhas', 'Keepy-uppies'), target: tr('Tiro ao Alvo', 'Target Practice') }[r.kind]}</h1>
       <div>${stars}</div><div class="title" style="font-size:44px;color:#ffb81f">${r.label}</div>
-      ${r.best ? '<div class="title" style="color:#0fc48f">NOVO RECORDE!</div>' : `<div>Recorde: ${r.record}</div>`}
+      ${r.best ? `<div class="title" style="color:#0fc48f">${tr('NOVO RECORDE!', 'NEW RECORD!')}</div>` : `<div>${tr(`Recorde: ${r.record}`, `Record: ${r.record}`)}</div>`}
       ${btns.map(([n]) => `<button class="btn"><span>${n}</span></button>`).join('')}</div></div>`);
     this.mount(el);
     const bs = [...el.querySelectorAll('.btn')] as HTMLElement[];
@@ -950,14 +956,14 @@ export class Flow {
     const render = () => {
       const b = BALLS[ballI];
       const el = html(`<div class="screen ach"><div class="box panel">
-        <h1 class="title">Conquistas <small>${progress.count()}/${ids.length}</small></h1>
+        <h1 class="title">${tr('Conquistas', 'Achievements')} <small>${progress.count()}/${ids.length}</small></h1>
         <div class="achgrid">${ids.map((id) => {
           const a = ACH[id], v = progress.data.ach[id] ?? 0, ok = progress.has(id);
           return `<div class="achcard ${ok ? 'ok' : ''}"><img src="${A(ok ? 'ui/star.png' : 'ui/star_empty.png')}"><div><b>${a.name}</b><span>${a.desc}</span>${a.goal > 1 ? `<i><u style="width:${(v / a.goal) * 100}%"></u></i>` : ''}</div></div>`;
         }).join('')}</div>
-        <div class="achfoot"><div class="career"><b class="title">Carreira</b> ${st.matches} jogos · ${st.wins}V ${st.draws}E ${st.losses}D · ${st.goals} gols pró · ${st.conceded} contra ·
-          recordes: pênaltis ${R.pk}/5, embaixadinhas ${R.juggle}, alvo ${R.target}</div>
-          <div class="ballpick"><span class="arrow" data-d="-1">◀</span><div><b class="title">Bola da partida</b><div>${b.name} ${b.unlocked() ? (b.id === progress.data.ball ? '✔' : '') : '🔒 ' + b.need}</div></div><span class="arrow" data-d="1">▶</span></div>
+        <div class="achfoot"><div class="career"><b class="title">${tr('Carreira', 'Career')}</b> ${tr(`${st.matches} jogos · ${st.wins}V ${st.draws}E ${st.losses}D · ${st.goals} gols pró · ${st.conceded} contra ·`, `${st.matches} matches · ${st.wins}W ${st.draws}D ${st.losses}L · ${st.goals} goals for · ${st.conceded} against ·`)}
+          ${tr(`recordes: pênaltis ${R.pk}/5, embaixadinhas ${R.juggle}, alvo ${R.target}`, `records: penalties ${R.pk}/5, keepy-uppies ${R.juggle}, target ${R.target}`)}</div>
+          <div class="ballpick"><span class="arrow" data-d="-1">◀</span><div><b class="title">${tr('Bola da partida', 'Match ball')}</b><div>${b.name} ${b.unlocked() ? (b.id === progress.data.ball ? '✔' : '') : '🔒 ' + b.need}</div></div><span class="arrow" data-d="1">▶</span></div>
           <button class="btn small"><span>${t('back')}</span></button></div></div></div>`);
       this.mount(el);
       el.querySelectorAll('.arrow').forEach((a) => a.addEventListener('click', () => step(+(a as HTMLElement).dataset.d!)));
@@ -1004,13 +1010,15 @@ export class Flow {
     const optsL: Opt[] = [vol('music'), vol('sfx'), vol('crowd'),
       { k: 'period_len', get: () => `${S.periodMinutes} min`, step: (d) => { const a = [2, 3, 5]; S.periodMinutes = a[(a.indexOf(S.periodMinutes) + d + 3) % 3]; } },
       { k: 'difficulty', get: () => t(['diff_easy', 'diff_normal', 'diff_hard'][S.difficulty]), step: (d) => { S.difficulty = ((S.difficulty + d + 3) % 3) as 0 | 1 | 2; } },
-      { k: 'quality', get: () => t(['q_low', 'q_mid', 'q_high'][S.quality]) + ' (reinicia)', step: (d) => { S.quality = ((S.quality + d + 3) % 3) as 0 | 1 | 2; } }];
-    optsL.push({ k: 'Troca automática', get: () => (S.autoSwitch === false ? 'Desligada' : 'Ligada'), step: () => { S.autoSwitch = S.autoSwitch === false; } });
+      { k: 'quality', get: () => t(['q_low', 'q_mid', 'q_high'][S.quality]) + tr(' (reinicia)', ' (restarts)'), step: (d) => { S.quality = ((S.quality + d + 3) % 3) as 0 | 1 | 2; } }];
+    // idioma: troca recarrega o jogo (não aparece no meio da partida)
+    if (!fromPause) optsL.push({ k: 'Idioma / Language', get: () => (lang.en ? 'English' : 'Português') + (platform.mobile ? tr(' (toque para trocar)', ' (tap to switch)') : tr(' (clique para trocar)', ' (click to switch)')), step: () => { settings.save(); lang.set(lang.en ? 'pt' : 'en'); } });
+    optsL.push({ k: tr('Troca automática', 'Auto switch'), get: () => (S.autoSwitch === false ? tr('Desligada', 'Off') : tr('Ligada', 'On')), step: () => { S.autoSwitch = S.autoSwitch === false; } });
     if (platform.mobile) optsL.push(
-      { k: 'Botões na tela', get: () => ['Pequenos', 'Médios', 'Grandes'][S.touchSize ?? 1], step: (d) => { S.touchSize = (((S.touchSize ?? 1) + d + 3) % 3) as 0 | 1 | 2; } },
-      { k: 'Vibração ao tocar', get: () => (S.vibrate === false ? 'Desligada' : 'Ligada'), step: () => { S.vibrate = S.vibrate === false; } });
-    if (!fromPause) optsL.push({ k: 'Versão do jogo', get: () => (platform.mobile ? 'Celular (toque para trocar)' : 'PC (clique para trocar)'), step: () => { settings.save(); platform.switchTo(platform.mobile ? 'pc' : 'mobile'); } });
-    const labels: Record<string, string> = { up: 'Cima', down: 'Baixo', left: 'Esquerda', right: 'Direita', pass: 'Passe / trocar', shoot: 'Chute', lob: 'Lençol', trick: 'Firula', sprint: 'Correr', tackle: 'Carrinho', fire: 'Modo Fogo', pause: 'Pausa' };
+      { k: tr('Botões na tela', 'On-screen buttons'), get: () => [tr('Pequenos', 'Small'), tr('Médios', 'Medium'), tr('Grandes', 'Large')][S.touchSize ?? 1], step: (d) => { S.touchSize = (((S.touchSize ?? 1) + d + 3) % 3) as 0 | 1 | 2; } },
+      { k: tr('Vibração ao tocar', 'Vibration on tap'), get: () => (S.vibrate === false ? tr('Desligada', 'Off') : tr('Ligada', 'On')), step: () => { S.vibrate = S.vibrate === false; } });
+    if (!fromPause) optsL.push({ k: tr('Versão do jogo', 'Game version'), get: () => (platform.mobile ? tr('Celular (toque para trocar)', 'Mobile (tap to switch)') : tr('PC (clique para trocar)', 'PC (click to switch)')), step: () => { settings.save(); platform.switchTo(platform.mobile ? 'pc' : 'mobile'); } });
+    const labels: Record<string, string> = { up: tr('Cima', 'Up'), down: tr('Baixo', 'Down'), left: tr('Esquerda', 'Left'), right: tr('Direita', 'Right'), pass: tr('Passe / trocar', 'Pass / switch'), shoot: tr('Chute', 'Shoot'), lob: tr('Lençol', 'Lob'), trick: tr('Firula', 'Trick'), sprint: tr('Correr', 'Sprint'), tackle: tr('Carrinho', 'Slide tackle'), fire: tr('Modo Fogo', 'Fire Mode'), pause: tr('Pausa', 'Pause') };
     let waiting: string | null = null;
     let sel = 0;
     const render = () => {
@@ -1018,7 +1026,7 @@ export class Flow {
         ${optsL.map((o, i) => `<div class="opt ${sel === i ? 'sel' : ''}" data-i="${i}"><span>${o.k.includes(' ') ? o.k : t(o.k)}</span><span class="v">◀ ${o.get()} ▶</span></div>`).join('')}
         ${platform.mobile ? '' : `<h2 class="title" style="font-size:20px;margin:16px 0 4px">${t('controls')}</h2><div style="opacity:.8">${t('remap_hint')}</div>
         <div class="keys">${Object.keys(DEFAULT_KEYS).map((k) => `<div class="k ${waiting === k ? 'wait' : ''}" data-k="${k}"><span>${labels[k]}</span><b>${waiting === k ? '...' : S.keys[k].replace('Key', '')}</b></div>`).join('')}</div>`}
-        <div style="display:flex;gap:12px;margin-top:14px">${platform.mobile ? '' : '<button class="btn small" data-a="reset"><span>Padrão</span></button>'}<button class="btn small ${sel === optsL.length ? 'sel' : ''}" data-a="back"><span>${t('back')}</span></button></div></div></div>`);
+        <div style="display:flex;gap:12px;margin-top:14px">${platform.mobile ? '' : `<button class="btn small" data-a="reset"><span>${tr('Padrão', 'Default')}</span></button>`}<button class="btn small ${sel === optsL.length ? 'sel' : ''}" data-a="back"><span>${t('back')}</span></button></div></div></div>`);
       this.mount(el);
       el.querySelectorAll('.opt').forEach((o) => o.addEventListener('click', (e) => { sel = +(o as HTMLElement).dataset.i!; const r = (o as HTMLElement).getBoundingClientRect(); optsL[sel].step((e as MouseEvent).clientX > r.left + r.width / 2 ? 1 : -1); settings.save(); render(); }));
       el.querySelectorAll('.k').forEach((k) => k.addEventListener('click', () => { waiting = (k as HTMLElement).dataset.k!; input.anyKeyCode(); render(); }));
@@ -1045,7 +1053,7 @@ export class Flow {
   credits() {
     this.scene = 'credits';
     const sections = CREDITS.sections.map((s) => `<h2>${s.title}</h2>${s.items.map((i) => `<p>${i}</p>`).join('')}`).join('');
-    const el = html(`<div class="screen credits"><div class="roll"><img src="${A('ui/logo.png')}" style="width:420px"><h2>${t('credits_title')}</h2>${sections}<h2>Obrigado por jogar!</h2></div></div>`);
+    const el = html(`<div class="screen credits"><div class="roll"><img src="${A(lang.en ? 'ui/logo_en.png' : 'ui/logo.png')}" style="width:420px"><h2>${t('credits_title')}</h2>${sections}<h2>${tr('Obrigado por jogar!', 'Thanks for playing!')}</h2></div></div>`);
     this.mount(el);
     this.nav = undefined;
     audio.playMusic('halftime');
